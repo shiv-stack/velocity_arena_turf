@@ -16,6 +16,7 @@ void main() async {
   await Supabase.initialize(
     url: SupabaseConfig.url,
     anonKey: SupabaseConfig.anonKey,
+    // Note: The auth flow is handled via deep linking (io.supabase.velocityarena://login-callback)
   );
 
   runApp(const MyApp());

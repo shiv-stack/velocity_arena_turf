@@ -32,6 +32,7 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await _supabase.auth.signUp(
         email: email,
         password: password,
+        emailRedirectTo: 'io.supabase.velocityarena://login-callback',
         data: {
           'full_name': fullName,
           'role': role.name,
