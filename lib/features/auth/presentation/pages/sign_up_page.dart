@@ -241,31 +241,40 @@ class _SignUpPageState extends State<SignUpPage> {
                   
                   const SizedBox(height: 32),
                   ElevatedButton(
-                    onPressed: () {
-                      context.read<AuthBloc>().add(
-                        SignUpRequested(
-                          fullName: _nameController.text,
-                          email: _emailController.text,
-                          phoneNumber: _phoneController.text,
-                          password: _passController.text,
-                          role: selectedRole == 'player' ? UserRole.player : UserRole.turfOwner,
-                        ),
-                      );
-                    },
+                    onPressed: state is AuthLoading 
+                      ? null 
+                      : () {
+                        context.read<AuthBloc>().add(
+                          SignUpRequested(
+                            fullName: _nameController.text,
+                            email: _emailController.text,
+                            phoneNumber: _phoneController.text,
+                            password: _passController.text,
+                            role: selectedRole == 'player' ? UserRole.player : UserRole.turfOwner,
+                          ),
+                        );
+                      },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
+                      backgroundColor: state is AuthLoading ? AppColors.surface : AppColors.primary,
                       foregroundColor: Colors.black,
                       minimumSize: const Size(double.infinity, 56),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      disabledBackgroundColor: AppColors.surface,
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Text('CREATE ACCOUNT', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward),
-                      ],
-                    ),
+                    child: state is AuthLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Text('CREATE ACCOUNT', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                            SizedBox(width: 8),
+                            Icon(Icons.arrow_forward),
+                          ],
+                        ),
                   ),
                   
                   const SizedBox(height: 32),

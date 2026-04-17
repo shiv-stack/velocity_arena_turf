@@ -1,14 +1,16 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+import 'package:velocity_arena/core/services/auth_service.dart';
 import '../../domain/entities/user_role.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
+  final AuthService _authService = AuthService();
   final SupabaseClient _supabase = Supabase.instance.client;
 
   @override
   Future<void> login({required String email, required String password}) async {
     try {
-      await _supabase.auth.signInWithPassword(
+      await _authService.signIn(
         email: email,
         password: password,
       );
@@ -28,39 +30,38 @@ class SupabaseAuthRepository implements AuthRepository {
     required UserRole role,
   }) async {
     try {
-      // 1. Sign up the user in Supabase Auth
-      final response = await _supabase.auth.signUp(
+      // 1. Sign up the user using AuthService
+      final response = await _authService.signUp(
         email: email,
         password: password,
-        emailRedirectTo: 'io.supabase.velocityarena://login-callback',
-        data: {
+        redirectTo: 'io.supabase.velocityarena://login-callback',
+        metadata: {
           'full_name': fullName,
           'role': role.name,
+          'phone': phoneNumber, // Storing phone in metadata for the trigger to use
         },
       );
 
-      final user = response.user;
-      if (user != null) {
-        // 2. Create the associated profile in the 'profiles' table
-        await _supabase.from('profiles').upsert({
-          'id': user.id,
-          'full_name': fullName,
-          'email': email,
-          'role': role.name,
-          'phone': phoneNumber,
-          'updated_at': DateTime.now().toIso8601String(),
-        });
+      // 2. Treat as success if user exists, even if session is null (email confirmation ON)
+      if (response.user == null) {
+        throw 'Registration failed: No user returned from Supabase.';
       }
+
+      // NOTE: Profile creation is now handled by a database trigger as requested.
+      // We do NOT attempt client-side upsert here because it would fail without a session.
+      
     } on AuthException catch (e) {
       throw _handleAuthError(e);
     } catch (e) {
-      throw 'Registration failed. Check your connection.';
+      // Avoid generic "Registration failed" if it's not a connection issue
+      if (e is String) throw e;
+      throw 'Registration encountered an issue. Please check your connection and try again.';
     }
   }
 
   @override
   Future<void> logout() async {
-    await _supabase.auth.signOut();
+    await _authService.signOut();
   }
 
   @override
@@ -90,9 +91,8 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Stream<UserRole?> get onAuthStateChanged {
-    return _supabase.auth.onAuthStateChange.asyncMap((data) async {
-      final session = data.session;
-      final user = session?.user ?? _supabase.auth.currentUser;
+    return _authService.onAuthStateChange.asyncMap((data) async {
+      final user = data.session?.user ?? _supabase.auth.currentUser;
       
       if (user == null) return null;
 
@@ -118,6 +118,7 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   String _handleAuthError(AuthException e) {
+    // Return the message from Supabase if it's descriptive, else map it
     switch (e.code) {
       case 'invalid_credentials':
         return 'Invalid email or password. Please verify and try again.';
@@ -130,7 +131,12 @@ class SupabaseAuthRepository implements AuthRepository {
       case 'network_error':
         return 'Connection error. Check your signal and try again.';
       default:
+        // Supabase often provides good error messages in e.message
+        if (e.message.contains('Email not confirmed')) {
+          return 'Please confirm your email before logging in.';
+        }
         return e.message;
     }
   }
 }
+
