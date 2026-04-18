@@ -90,6 +90,22 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Map<String, dynamic>?> getCurrentUserProfile() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null) return null;
+
+    final profile = {
+      'id': user.id,
+      'email': user.email,
+      'full_name': user.userMetadata?['full_name'] ?? 'Unknown Athlete',
+      'role': user.userMetadata?['role'] ?? 'player',
+      'phone': user.userMetadata?['phone'] ?? '',
+    };
+
+    return profile;
+  }
+
+  @override
   Stream<UserRole?> get onAuthStateChanged {
     return _authService.onAuthStateChange.asyncMap((data) async {
       final user = data.session?.user ?? _supabase.auth.currentUser;

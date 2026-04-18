@@ -4,7 +4,9 @@ import 'core/theme/app_theme.dart';
 import 'features/home/presentation/pages/home_page.dart';
 import 'features/bookings/presentation/pages/my_bookings_page.dart';
 import 'features/auth/presentation/pages/role_selection_page.dart';
+import 'features/profile/presentation/pages/profile_page.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/auth/domain/repositories/auth_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 import 'core/constants/supabase_config.dart';
 import 'features/auth/data/repositories/supabase_auth_repository.dart';
@@ -27,11 +29,11 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider(
+    return RepositoryProvider<AuthRepository>(
       create: (context) => SupabaseAuthRepository(),
       child: BlocProvider(
         create: (context) => AuthBloc(
-          authRepository: context.read<SupabaseAuthRepository>(),
+          authRepository: context.read<AuthRepository>(),
         )..add(AppStarted()),
         child: MaterialApp(
           title: 'Velocity Arena',
@@ -95,39 +97,6 @@ class _MainNavigatorState extends State<MainNavigator> {
           BottomNavigationBarItem(icon: Icon(Icons.sports_soccer), label: 'BOOKINGS'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'PROFILE'),
         ],
-      ),
-    );
-  }
-}
-
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('PROFILE')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.person, size: 80, color: AppColors.primary),
-            const SizedBox(height: 16),
-            const Text('Athlete Profile', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 40),
-            ElevatedButton(
-              onPressed: () {
-                context.read<AuthBloc>().add(LogoutRequested());
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.secondary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(200, 50),
-              ),
-              child: const Text('LOGOUT'),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -11,5 +11,6 @@ abstract class AuthRepository {
   });
   Future<void> logout();
   Future<UserRole?> getCurrentUserRole();
+  Future<Map<String, dynamic>?> getCurrentUserProfile();
   Stream<UserRole?> get onAuthStateChanged;
 }
